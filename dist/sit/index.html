@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5SoQVtdYn+lmZ69QXoUxvS+w2n1eGC5j0GMhvGc5Uyc=' 'sha256-DYZlC9/g9qpZbiALkmBzJE/Fn5ObrFSF0xevDBK/OXw=' 'sha256-4bIfC8K722RyhqVGvfEBRjp+EYSC0/i5Vq3U76TO5BI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j+9/hbPbLTom2c9qWCINk0fAA1wR6/6jYKCncbaXfzk=' 'sha256-FlnWvHNqSIBRvhaH/6EJmLo8/QIAMyDRSxZdoUCjwYU=' 'sha256-acGCzQ9xBmUcJBrroMWIG8eLP9YmyG2tTJ+GXjHK+2g='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -1208,7 +1208,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.9.2";
+  var STATIC_BUILD_VERSION_ = "2.6.9.3";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -1286,7 +1286,22 @@
       nextMonthRegistered: res.nextMonthRegistered, nextMonthLabel: res.nextMonthLabel,
       monthGrid: res.monthGrid, todayStatus: res.todayStatus, yesterdayStatus: res.yesterdayStatus,
       yesterdayAvailable: res.yesterdayAvailable, config: res.config,
+      // F3Go30-bsfh: without these a cold-launch replay set both lists to [] and the month
+      // calendar showed the "not signed up" gate for a registered PAX until the live identify.
+      availableMonths: res.availableMonths, registeredMonthKeys: res.registeredMonthKeys,
     }, token);
+  }
+
+  // F3Go30-bsfh: an in-session signup registers a month the stored snapshot does not list yet.
+  // Only a snapshot that already carries the list is patched — a previous-release snapshot (list
+  // absent = unknown) stays unknown rather than becoming a misleading one-element "known" list.
+  function patchCheckinRegisteredMonth_(token, monthKey) {
+    if (!token) return;
+    var hit = readLocal_(CHECKIN_SNAPSHOT_KEY_, { owner: token });
+    if (!hit || !hit.value || !Array.isArray(hit.value.registeredMonthKeys)) return;
+    if (hit.value.registeredMonthKeys.indexOf(monthKey) !== -1) return;
+    hit.value.registeredMonthKeys.push(monthKey);
+    writeLocal_(CHECKIN_SNAPSHOT_KEY_, hit.value, token, hit.savedAt);
   }
 
   // isoDate_ is defined further down (dashboard section) but this is a plain function
@@ -2381,6 +2396,7 @@
     // monthKey -> monthGrid-response cache so paging back to an already-visited month is free.
     availableMonths: [],
     registeredMonthKeys: [],
+    registeredMonthsKnown: false, // F3Go30-bsfh: false until an identify (live or a current-release snapshot) supplies both lists
     calMonthKey: null,
     calLoading: false,
     // Pax-detail popup (F3Go30 "click a PAX" feature): "f3Name|YYYY-MM" -> goals/bonus-entries
@@ -3073,8 +3089,7 @@
     // lists from the server, but only reset which month the calendar is parked on on a genuine
     // fresh identify — not on a preserveView reconciliation, which must not yank a PAX back to
     // their anchored month if they had already paged elsewhere.
-    state.availableMonths = res.availableMonths || [];
-    state.registeredMonthKeys = res.registeredMonthKeys || [];
+    applyMonthListsFromIdentify_(res);
     if (!opts.preserveView || !state.calMonthKey) {
       state.calMonthKey = identifyMonthKey;
     }
@@ -3089,8 +3104,16 @@
     } else if (state.advancedOpen) {
       // The month calendar was already open (painted from the snapshot) when this live response
       // landed — re-render it in place with the reconciled data instead of closing it.
-      renderCalendar_();
-      if (state.selectedDateIso) renderSelectionPanel_(state.selectedDateIso);
+      // F3Go30-bsfh: that includes the awaiting-lists state it may have been parked in.
+      if ((state.registeredMonthKeys || []).indexOf(state.calMonthKey) === -1) {
+        renderCalSignupPrompt_(state.calMonthKey);
+      } else {
+        $('calSignupPrompt').classList.add('hidden');
+        $('calEditableArea').classList.remove('hidden');
+        renderCalendar_();
+        state.selectedDateIso = state.selectedDateIso || state.lastEditedDayIso || state.todayIso;
+        if (state.selectedDateIso) renderSelectionPanel_(state.selectedDateIso);
+      }
       renderCalMonthNav_();
     }
     $('emailMismatchNote').textContent = "Note: this email doesn't match what we have on file for " + res.f3Name + ', but we found your check-in.';
@@ -3103,6 +3126,15 @@
       showStep('checkin');
       prefetchDashboard_();
     }
+  }
+
+  /** F3Go30-bsfh: the lists are "known" only when the response carries them — a snapshot written
+   * by the previous release has neither, and an empty registeredMonthKeys is then NOT evidence
+   * that the PAX is unregistered, so the calendar shows loading instead of the signup gate. */
+  function applyMonthListsFromIdentify_(res) {
+    state.availableMonths = res.availableMonths || [];
+    state.registeredMonthKeys = res.registeredMonthKeys || [];
+    state.registeredMonthsKnown = Array.isArray(res.availableMonths) && Array.isArray(res.registeredMonthKeys);
   }
 
   /** Applies a resolved typed-identify result (matched / knownPaxNotRegistered / miss) — this
@@ -3770,15 +3802,16 @@
   function renderCalMonthNav_() {
     var months = state.availableMonths || [];
     var idx = calMonthIndex_(state.calMonthKey);
-    $('calMonthNavLabel').textContent = state.calLoading ? 'Loading…' : calMonthLabel_(state.calMonthKey);
+    var listsPending = !state.registeredMonthsKnown; // F3Go30-bsfh
+    $('calMonthNavLabel').textContent = (state.calLoading || listsPending) ? 'Loading…' : calMonthLabel_(state.calMonthKey);
     var earliestRegisteredIdx = -1;
     for (var i = 0; i < months.length; i++) {
       if ((state.registeredMonthKeys || []).indexOf(months[i].monthKey) !== -1) { earliestRegisteredIdx = i; break; }
     }
     var canGoBack = idx > 0 && earliestRegisteredIdx !== -1 && idx > earliestRegisteredIdx;
     var canGoForward = idx > -1 && idx < months.length - 1;
-    $('calPrevMonthBtn').disabled = state.calLoading || !canGoBack;
-    $('calNextMonthBtn').disabled = state.calLoading || !canGoForward;
+    $('calPrevMonthBtn').disabled = state.calLoading || listsPending || !canGoBack;
+    $('calNextMonthBtn').disabled = state.calLoading || listsPending || !canGoForward;
   }
 
   /** F3Go30-os03 D3: takes an explicit monthKey (never trusts whatever happens to already be
@@ -3797,6 +3830,14 @@
       : (entries[0] && entries[0].dateIso) || null;
     state.selectedDateIso = pick;
     if (pick) renderSelectionPanel_(pick);
+  }
+
+  function renderCalAwaitingLists_() {
+    state.monthGrid = [];
+    state.selectedDateIso = null;
+    $('calEditableArea').classList.add('hidden');
+    $('calGrid').innerHTML = '';
+    $('calSignupPrompt').classList.add('hidden');
   }
 
   function renderCalSignupPrompt_(monthKey) {
@@ -3818,6 +3859,11 @@
    * monthGrid RPC at all; state.board unifies what used to be two separate per-month caches. */
   function loadCalMonth_(monthKey) {
     state.calMonthKey = monthKey;
+    if (!state.registeredMonthsKnown) { // F3Go30-bsfh: never gate on lists we have not received
+      renderCalAwaitingLists_();
+      renderCalMonthNav_();
+      return Promise.resolve();
+    }
     if ((state.registeredMonthKeys || []).indexOf(monthKey) === -1) {
       renderCalSignupPrompt_(monthKey);
       renderCalMonthNav_();
@@ -3965,7 +4011,9 @@
     $('advancedGrid').classList.toggle('hidden', !state.advancedOpen);
     this.textContent = state.advancedOpen ? 'Hide month calendar ▴' : 'Show month calendar ▾';
     if (state.advancedOpen) {
-      if ((state.registeredMonthKeys || []).indexOf(state.calMonthKey) === -1) {
+      if (!state.registeredMonthsKnown) {
+        renderCalAwaitingLists_(); // F3Go30-bsfh: the live identify re-renders it with real lists
+      } else if ((state.registeredMonthKeys || []).indexOf(state.calMonthKey) === -1) {
         renderCalSignupPrompt_(state.calMonthKey);
       } else {
         state.selectedDateIso = state.selectedDateIso || state.lastEditedDayIso || state.todayIso;
@@ -4537,6 +4585,7 @@
         var gatedMonthKey = calSignupGateMonthKey_;
         calSignupGateMonthKey_ = null;
         if ((state.registeredMonthKeys || []).indexOf(gatedMonthKey) === -1) state.registeredMonthKeys.push(gatedMonthKey);
+        patchCheckinRegisteredMonth_(SAVED_IDENTITY_TOKEN, gatedMonthKey); // F3Go30-bsfh
         delete state.board[gatedMonthKey];
         if (state.calMonthKey === gatedMonthKey) loadCalMonth_(gatedMonthKey);
       }
