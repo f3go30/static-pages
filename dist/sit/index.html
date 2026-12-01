@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ag0jCan+iqjAYRMEyM/FHMYj+swCvivXrdcotQH/wMg=' 'sha256-DYZlC9/g9qpZbiALkmBzJE/Fn5ObrFSF0xevDBK/OXw=' 'sha256-numphc5KEovyidSSDidzhXxni171mEsx8wb5xPLEHjg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5SoQVtdYn+lmZ69QXoUxvS+w2n1eGC5j0GMhvGc5Uyc=' 'sha256-DYZlC9/g9qpZbiALkmBzJE/Fn5ObrFSF0xevDBK/OXw=' 'sha256-4bIfC8K722RyhqVGvfEBRjp+EYSC0/i5Vq3U76TO5BI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -1208,7 +1208,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.9.1";
+  var STATIC_BUILD_VERSION_ = "2.6.9.2";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -5193,6 +5193,8 @@
       // same way renderDashboard_ pads self's.
       priorMonthDayValues: member.priorMonthDayValues || [],
       bonusByType: bonusForDay,
+      // F3Go30-iy5p: server flag for the signed-up-for-next-month icon (see signedUpIconHtml_).
+      nextMonthSignedUp: !!member.nextMonthSignedUp,
     };
   }
 
