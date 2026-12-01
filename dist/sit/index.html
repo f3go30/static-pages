@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nQTkEoJ9aMAZ7M/3nlcdwmhzBYnxE6S9pW/2NV5qhVk=' 'sha256-EHZZ2LpRW/EhUAIht8xGK9WW/aHZm69qu3ivs6V2pEA=' 'sha256-5N0ew0evfx9jmW6GMjshaukajFxM62qUhbGpFUuVFcY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ag0jCan+iqjAYRMEyM/FHMYj+swCvivXrdcotQH/wMg=' 'sha256-DYZlC9/g9qpZbiALkmBzJE/Fn5ObrFSF0xevDBK/OXw=' 'sha256-numphc5KEovyidSSDidzhXxni171mEsx8wb5xPLEHjg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -237,6 +237,9 @@
   .team-tile .checkin-status-badge, #pdCheckinBadge .checkin-status-badge { position: absolute; top: 6px; left: 7px; font-size: 14px; margin-right: 0; }
   .team-tile.me { border-color: var(--brand); background: var(--soft-bg); }
   .team-tile .tname { font-weight: bold; font-size: 15px; margin: 4px 0 2px; }
+  /* F3Go30-iy5p: signed-up-for-next-month marker beside a PAX name — smaller than the name. Glyph:
+     Lucide "user-check" (ISC license), inlined so there is no icon-library dependency. */
+  .su-icon { width: 0.8em; height: 0.8em; margin-left: 4px; vertical-align: -1px; color: var(--brand); flex: none; }
   .team-tile .tscore { font-size: 21px; font-weight: bold; }
   .team-tile .tstreak { font-size: 12px; color: var(--text-faint2); margin-top: 2px; }
   .team-tile .tbonuses { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 5px; }
@@ -1205,7 +1208,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.8.1";
+  var STATIC_BUILD_VERSION_ = "2.6.9.1";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -1869,6 +1872,7 @@
 
   var CLIENT_TELEMETRY_QUEUE_KEY_ = 'go30ClientTelemetryQueue:v1';
   var CLIENT_TELEMETRY_QUEUE_MAX_ = 25;
+  var CLIENT_TELEMETRY_TAP_MAX_ = 15; // F3Go30-2hr6 — see pruneClientTelemetryQueue_
   var CLIENT_TELEMETRY_QUEUE_MAX_AGE_MS_ = 1000 * 60 * 60 * 24 * 7; // 7 days
   var CLIENT_TELEMETRY_UPLOAD_BATCH_MAX_ = 10;
   // F3Go30-ga01: per-request piggyback budget — small enough that it never meaningfully slows the
@@ -1906,7 +1910,19 @@
   function pruneClientTelemetryQueue_(list) {
     var cutoff = Date.now() - CLIENT_TELEMETRY_QUEUE_MAX_AGE_MS_;
     var pruned = list.filter(function(rec) { return rec && rec.ts && Date.parse(rec.ts) >= cutoff; });
-    if (pruned.length > CLIENT_TELEMETRY_QUEUE_MAX_) pruned = pruned.slice(pruned.length - CLIENT_TELEMETRY_QUEUE_MAX_);
+    // F3Go30-2hr6: button taps are high-volume and low-value next to an error — cap them
+    // separately (newest kept) so a burst of taps can never push an unsent error out of the queue.
+    var tapCount = pruned.filter(function(rec) { return rec.kind === 'tap'; }).length;
+    if (tapCount > CLIENT_TELEMETRY_TAP_MAX_) {
+      var dropTaps = tapCount - CLIENT_TELEMETRY_TAP_MAX_;
+      pruned = pruned.filter(function(rec) { return rec.kind !== 'tap' || dropTaps-- <= 0; });
+    }
+    if (pruned.length > CLIENT_TELEMETRY_QUEUE_MAX_) {
+      // Over the total cap: shed the oldest taps first, then the oldest of anything else.
+      var over = pruned.length - CLIENT_TELEMETRY_QUEUE_MAX_;
+      pruned = pruned.filter(function(rec) { return rec.kind !== 'tap' || over-- <= 0; });
+      if (pruned.length > CLIENT_TELEMETRY_QUEUE_MAX_) pruned = pruned.slice(pruned.length - CLIENT_TELEMETRY_QUEUE_MAX_);
+    }
     return pruned;
   }
 
@@ -1944,6 +1960,28 @@
       }, extra || {});
       saveClientTelemetryQueue_(pruneClientTelemetryQueue_(loadClientTelemetryQueue_().concat([record])));
     } catch (e) { /* capture must never throw */ }
+  }
+
+  /** F3Go30-2hr6: records every button press (kind 'tap', action = the button's id; calendar
+   * selection buttons append @<date> since their id alone doesn't say which day). Registered in
+   * the CAPTURE phase on document so the record is written to localStorage (synchronously, via
+   * captureClientTelemetry_) before the button's own handler runs — it survives a handler that
+   * throws, a navigation, or the app being killed immediately after. Captures the id only: no
+   * label text, no value — and reuses the existing top-level record fields, so it adds no Axiom
+   * field names (F3Go30-u7nk). Pair it with the 'checkinWrite' intent record
+   * (submitCheckinWrite_): a tap whose clientRequestId has no server row is a dropped write.
+   * Never throws. */
+  function captureButtonTap_(evt) {
+    try {
+      var btn = evt && evt.target && typeof evt.target.closest === 'function' ? evt.target.closest('button') : null;
+      if (!btn || !btn.id) return;
+      var action = btn.id;
+      if (/^sel[A-Z]/.test(action) && state && state.selectedDateIso) action += '@' + state.selectedDateIso;
+      captureClientTelemetry_('tap', action);
+    } catch (e) { /* capture must never throw */ }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', captureButtonTap_, true);
   }
 
   /** Captures a client-observed error/crash. The transport-failure banner path (showApiError_)
@@ -2600,6 +2638,8 @@
    * the live identify lands). */
   var SIGNUP_REMINDER_SNOOZE_KEY_ = 'go30SignupReminderSnoozedUntil';
   var signupReminderShownMonthLabel_ = null;
+  var signupReminderPending_ = null;  // latest LIVE server reminder (F3Go30-qy0m)
+  var signupReminderArmed_ = false;   // PAX has checked in / opened the dashboard this page session
 
   function startOfNextLocalDay_(fromMs) {
     var d = new Date(fromMs);
@@ -2624,7 +2664,16 @@
     signupReminderShownMonthLabel_ = reminder.monthLabel;
     $('signupReminderMonthLabel').textContent = reminder.monthLabel;
     $('signupReminderMonthLabel2').textContent = reminder.monthLabel;
+    // F3Go30-qy0m: the server says whether Sign Up (final 2 days) or Remind-me-later (earlier in
+    // the window) is the default action. An older server sends no signUpDefault -> the original
+    // look, Sign Up primary.
+    var signUpDefault = reminder.signUpDefault !== false;
+    var defaultBtn = $(signUpDefault ? 'signupReminderSignUpBtn' : 'signupReminderLaterBtn');
+    var otherBtn = $(signUpDefault ? 'signupReminderLaterBtn' : 'signupReminderSignUpBtn');
+    defaultBtn.classList.add('primary');
+    otherBtn.classList.remove('primary');
     $('signupReminderModal').classList.remove('hidden');
+    if (defaultBtn.focus) defaultBtn.focus();
   }
   /** Called alongside applyServerConfig_ on every LIVE identify/resume-refresh response — shows
    * or hides UNCONDITIONALLY so signing up for next month through ANY path (this popup, direct
@@ -2632,7 +2681,20 @@
    * @param {boolean=} isLive Defaults true — see this function's docstring above. */
   function applySignupReminderState_(reminder, isLive) {
     if (isLive === false) return;
-    if (reminder && !signupReminderSnoozed_(reminder.monthLabel)) {
+    signupReminderPending_ = reminder || null;
+    renderSignupReminder_();
+  }
+  /** F3Go30-qy0m: the popup is held back until the PAX has actually used the app this session —
+   * a check-in write landing, or opening the dashboard — instead of greeting them on the check-in
+   * page they just landed on. Once armed it stays armed for the page session, so later live
+   * refreshes show/clear it as before. */
+  function armSignupReminder_() {
+    signupReminderArmed_ = true;
+    renderSignupReminder_();
+  }
+  function renderSignupReminder_() {
+    var reminder = signupReminderPending_;
+    if (reminder && signupReminderArmed_ && !signupReminderSnoozed_(reminder.monthLabel)) {
       // Never collide with an active announcement splash — the two are mutually exclusive
       // server-driven overlays, so let the (necessarily higher-priority, admin-authored)
       // announcement win if both are up at once rather than stacking two modals.
@@ -2705,6 +2767,7 @@
       $('step-' + s).classList.toggle('hidden', s !== name);
     });
     state.currentStep = name;
+    if (name === 'dashboard') armSignupReminder_(); // F3Go30-qy0m
     $('headerBackBtn').classList.toggle('hidden', !HEADER_BACK_TARGET_[name] && name !== 'bonus' && name !== 'scorecard');
     $('moreBtn').classList.toggle('hidden', name !== 'dashboard');
     $('bonusBtn').classList.toggle('hidden', name === 'identify' || name === 'bonus' || name === 'signup' || name === 'nextMonthChoice' || name === 'paxDetail' || name === 'scorecard');
@@ -3422,7 +3485,13 @@
     var status = valueToStatus_(value);
     applyOwnDayWrite_(dateIso, value);
     state.locallyWrittenIso[dateIso] = status;
-    callApi('checkin', { f3Name: state.f3Name, email: state.email, day: opts.dayArg, value: value, resolvedContext: state.resolvedContext })
+    // F3Go30-2hr6: the intent is persisted BEFORE the request exists, under the clientRequestId the
+    // request will carry (callApi honours a caller-minted id). A 'checkinWrite' record with no
+    // server row for its clientRequestId is a write that never arrived — including one superseded
+    // in the coalescing queue, or lost to the app closing before any error could be captured.
+    var writeRequestId = makeClientTelemetryId_();
+    captureClientTelemetry_('tap', 'checkinWrite', { clientRequestId: writeRequestId, day: opts.dayArg, value: value });
+    callApi('checkin', { f3Name: state.f3Name, email: state.email, day: opts.dayArg, value: value, resolvedContext: state.resolvedContext, clientRequestId: writeRequestId })
       .then(function() {
         ackCheckinWrite_(dateIso, status, opts.onLanded);
       }, function(err) {
@@ -3500,6 +3569,7 @@
     state.lastEditedDayIso = dateIso;
     patchCheckinSnapshot_(SAVED_IDENTITY_TOKEN, dateIso, status); // F3Go30-a747 — survive the next cold launch
     onLanded(status);
+    armSignupReminder_(); // F3Go30-qy0m — a landed check-in is when the sign-up reminder may appear
   }
 
   function submitCheckin_(btn, day, value) {
@@ -4802,6 +4872,14 @@
 
   var CHECKIN_STATUS_RING_BG_ = { warning: '#fdf1c9', urgent: '#f8d6d3' };
 
+  function signedUpIconHtml_(member) {
+    if (!member || !member.nextMonthSignedUp) return '';
+    return '<svg class="su-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Signed up for next month">' +
+      '<title>Signed up for next month</title><path d="m16 11 2 2 4-4"/>' +
+      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>';
+  }
+
   function renderTeamTile_(member, isMe, currentDay, checkinStatus) {
     var el = document.createElement('div');
     el.className = 'team-tile' + (isMe ? ' me' : '');
@@ -4811,7 +4889,7 @@
     el.innerHTML =
       checkinStatusBadgeHtml_(checkinStatus) +
       ring +
-      '<div class="tname">' + escapeHtml_(member.name) + '</div>' +
+      '<div class="tname">' + escapeHtml_(member.name) + signedUpIconHtml_(member) + '</div>' +
       (spark ? '<div>' + spark + '</div>' : '') +
       '<div class="tscore" style="color:' + scoreColor_(member.scorePct) + ';">' +
       (member.score >= 0 ? '+' : '') + member.score + '</div>' +
@@ -5367,7 +5445,7 @@
       row.innerHTML =
         '<div class="sc-lrank">' + (i + 1) + '</div>' +
         '<div class="sc-lmain">' +
-        '<div class="sc-lname"><b>' + escapeHtml_(p.name) + (isMe ? ' (you)' : '') + '</b>' +
+        '<div class="sc-lname"><b>' + escapeHtml_(p.name) + (isMe ? ' (you)' : '') + '</b>' + signedUpIconHtml_(p) +
         '<span class="sc-tchip"><i style="background:' + color + ';"></i>' + escapeHtml_(p.teamGroup) + '</span></div>' +
         '<div class="sc-lbarwrap"><div class="sc-lbar" style="width:' +
         Math.max(2, (Math.max(0, p[metric] || 0) / max) * 100) + '%;background:' + color + ';"></div></div>' +
