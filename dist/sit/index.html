@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OG85bQeoSs6xgWbDbg9IuiyJ1pe78+O9Qupl0tAao5Q=' 'sha256-x66OvQq6F18T7xej4OTcro/daI4UVTgvsEV7tz0RLfU=' 'sha256-NUjGgQogdTfFed+gXtjXVJU28iPsCBnEWBxbfE34JPg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ph7h2r6gGbysM+65J1xvnXcIUCNDPz6UvpYNyfW1XVk=' 'sha256-x66OvQq6F18T7xej4OTcro/daI4UVTgvsEV7tz0RLfU=' 'sha256-YtLh1Ee82LH41gElADG7oCHTzhF4xbryy/iEq0qGzqc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -938,7 +938,7 @@
         <button id="dateNextBtn" class="date-nav-btn" title="Next day"><svg viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="stats-row">
-        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="Edit today's/yesterday's check-in">
+        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="View the whole month">
           <div class="stat-label">MONTH PROGRESS</div>
           <div id="dMonthRing"></div>
         </div>
@@ -1210,7 +1210,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.11.1";
+  var STATIC_BUILD_VERSION_ = "2.6.11.2";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -4104,9 +4104,15 @@
       : loadDashboard_();
     pending.finally(function() { setButtonLoading_(btn, false); });
   });
-  $('dMonthProgressTile').addEventListener('click', function() { showStep('checkin'); });
+  // Month Progress tile -> the check-in step with the whole-month calendar open (same view as
+  // its "Show month calendar" toggle); a calendar already open is left as is.
+  function openCheckinMonthCalendar_() {
+    showStep('checkin');
+    if (!state.advancedOpen) $('advancedToggleBtn').click();
+  }
+  $('dMonthProgressTile').addEventListener('click', openCheckinMonthCalendar_);
   $('dMonthProgressTile').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStep('checkin'); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCheckinMonthCalendar_(); }
   });
 
   // ── Step: signup (F3Go30-833s.9) ────────────────────────────────────────
