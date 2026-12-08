@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b8Mcq1CPBI7t9dd0oHQRmx/VIm7Rot81Gsa3tY3b4w4=' 'sha256-x66OvQq6F18T7xej4OTcro/daI4UVTgvsEV7tz0RLfU=' 'sha256-juRFbO+zKqRuvuVjNKA4/jUgTkNR5npYOyBdxbyqMW4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-O2LVBjLo4uSwV19+kDUM32Pyu4KMRjnVljd6WbXhXGI=' 'sha256-x66OvQq6F18T7xej4OTcro/daI4UVTgvsEV7tz0RLfU=' 'sha256-juRFbO+zKqRuvuVjNKA4/jUgTkNR5npYOyBdxbyqMW4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -815,6 +815,7 @@
           <p class="muted" style="margin-top:14px;text-align:left;">
             That page is <strong>your personal link</strong> &mdash; bookmark it or Add to Home
             Screen, and it will remember you, so you never have to type your name and email again.
+            <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
           </p>
           <p class="muted" style="text-align:left;">
             Each day of your Go30 month, tap <strong>I Hit it!</strong> or <strong>Missed it</strong>
@@ -873,6 +874,7 @@
       <div id="bookmarkHereNote" class="hidden warning-text">
         This is your personal check-in page — use your browser's Share or menu button to
         bookmark it or Add to Home Screen so you can get back here without typing your name.
+        <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
         <button id="bookmarkHereDismiss" type="button" style="background:none;border:none;color:#8a6d00;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;margin-left:4px;">Got it</button>
       </div>
 
@@ -1210,7 +1212,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.11.3";
+  var STATIC_BUILD_VERSION_ = "2.6.11.4";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
