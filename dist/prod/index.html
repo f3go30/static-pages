@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-raNb0POn6G7uTZ0ZcucJwAIy91+JTiyvFp6uF4nepzQ=' 'sha256-x66OvQq6F18T7xej4OTcro/daI4UVTgvsEV7tz0RLfU=' 'sha256-Idlxe3IuPD6uwFtNjlGV1rD1IQhoLUVeqlNgK6GQ5NU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o0tunTsNCK+ZArBq9Lw2h4bywE/0QHo9+WpfF4vbAWg=' 'sha256-xWDNh3MJA6zum73n7qtTriupRnWX5dAM/NbSfy8BN6M=' 'sha256-lYAXj/4TBia3koacdy5pIdYTSUc1GK/KWOBX8cFpWjE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -1208,7 +1208,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.11";
+  var STATIC_BUILD_VERSION_ = "2.6.12";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -1493,9 +1493,47 @@
    * does NOT self-abort at timeoutMs; instead hedge.abort(asTimeout) is filled in so the caller,
    * which owns the clock, can abort it (asTimeout marks the abort as the deadline's, for
    * abortedAtTimeout). The one fetch primitive either way. */
+  // PROD hotfix 2.6.12 (F3Go30-5c2a.13): additive diagnostics for a below-HTTP failure — what the
+  // browser actually said, and what state the page was in. Everything is small and PII-free; each
+  // read is guarded so an older browser just omits it. pageHiddenMs_ totals time spent hidden so an
+  // attempt can report how much of its life the page was backgrounded (iOS suspends fetches then).
+  var pageHiddenMs_ = 0;
+  var pageHiddenSince_ = null;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') { if (pageHiddenSince_ === null) pageHiddenSince_ = Date.now(); }
+      else if (pageHiddenSince_ !== null) { pageHiddenMs_ += Date.now() - pageHiddenSince_; pageHiddenSince_ = null; }
+    });
+  }
+  function pageHiddenNowMs_() { return pageHiddenMs_ + (pageHiddenSince_ !== null ? Date.now() - pageHiddenSince_ : 0); }
+  function pageVisibility_() { return (typeof document !== 'undefined' && document.visibilityState) || ''; }
+  function connType_() {
+    try { var c = typeof navigator !== 'undefined' && navigator.connection; return c ? [c.effectiveType, c.type].filter(Boolean).join('/') : ''; }
+    catch (e) { return ''; }
+  }
+  function attemptEnvAtFailure_(err, sendEnv) {
+    var ctx = {};
+    try {
+      ctx.fetchErrName = String((err && err.name) || '').slice(0, 40);
+      ctx.fetchErrMsg = String((err && err.message) || '').slice(0, 120);
+      ctx.visAtSend = sendEnv.vis;
+      ctx.visAtFail = pageVisibility_();
+      ctx.hiddenMs = pageHiddenNowMs_() - sendEnv.hidden;
+      ctx.conn = connType_();
+      ctx.connAtSend = sendEnv.conn;
+      // True when the page was hidden at any point between send and failure (frozen-page artifact).
+      ctx.spannedHidden = ctx.visAtSend === 'hidden' || ctx.visAtFail === 'hidden' || ctx.hiddenMs > 0;
+      var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        (typeof navigator !== 'undefined' && navigator.standalone === true);
+      ctx.display = standalone ? 'standalone' : 'browser';
+    } catch (e) { /* diagnostics must never alter the failure path */ }
+    return ctx;
+  }
+
   function fetchAttempt_(url, bodyJson, timeoutMs, hedge) {
     var controller = new AbortController();
     var startedAt = Date.now();
+    var sendEnv = { vis: pageVisibility_(), hidden: pageHiddenNowMs_(), conn: connType_() };
     var abortedByTimeout = false;
     function abort_(asTimeout) { if (asTimeout) abortedByTimeout = true; controller.abort(); }
     var timeoutId = null;
@@ -1509,9 +1547,9 @@
     }).then(function(res) {
       if (timeoutId !== null) clearTimeout(timeoutId);
       return res;
-    }, function() {
+    }, function(fetchErr) {
       if (timeoutId !== null) clearTimeout(timeoutId);
-      throw makeTransportError_({ abortedAtTimeout: abortedByTimeout, elapsedMs: Date.now() - startedAt });
+      throw makeTransportError_({ abortedAtTimeout: abortedByTimeout, elapsedMs: Date.now() - startedAt, ctx: attemptEnvAtFailure_(fetchErr, sendEnv) });
     });
   }
 
@@ -1559,7 +1597,13 @@
         mode: ctx && ctx.lostResponse ? ctx.lostResponse : (err && err.abortedAtTimeout ? 'timeout' : 'network'),
         httpStatus: ctx && typeof ctx.httpStatus === 'number' ? ctx.httpStatus : null,
         attempt: attempt,
-        elapsedMs: (err && typeof err.elapsedMs === 'number') ? err.elapsedMs : null
+        elapsedMs: (err && typeof err.elapsedMs === 'number') ? err.elapsedMs : null,
+        // 2.6.12 (5c2a.13): raw fetch error + page environment, when fetchAttempt_ captured them.
+        fetchErrName: (ctx && ctx.fetchErrName) || '', fetchErrMsg: (ctx && ctx.fetchErrMsg) || '',
+        visAtSend: (ctx && ctx.visAtSend) || '', visAtFail: (ctx && ctx.visAtFail) || '',
+        hiddenMs: ctx && typeof ctx.hiddenMs === 'number' ? ctx.hiddenMs : null,
+        conn: (ctx && ctx.conn) || '', display: (ctx && ctx.display) || '',
+        connAtSend: (ctx && ctx.connAtSend) || '', spannedHidden: !!(ctx && ctx.spannedHidden)
       }
     });
   }
@@ -2875,6 +2919,11 @@
     // a server-reported error keeps the original copy and contact path untouched (AC6).
     var isTransport = !!(err && err.isTransport);
     $('apiErrorHeadline').textContent = isTransport ? 'Couldn’t reach the server.' : 'Something went wrong.';
+    // PROD hotfix 2.6.12: "nothing was lost" is only true when a read-back proved the write did not
+    // land. When the read-back itself could not answer (confirmOutcome 'unknown') say so honestly.
+    $('apiErrorNetworkGuidance').textContent = (isTransport && extra && extra.confirmOutcome === 'unknown')
+      ? 'We couldn’t confirm whether your change was saved. Check your connection, then look before trying again — it may already have gone through.'
+      : 'Check your internet connection and try again — nothing was lost.';
     $('apiErrorNetworkGuidance').classList.toggle('hidden', !isTransport);
     $('apiErrorServerGuidance').classList.toggle('hidden', isTransport);
 
@@ -4586,10 +4635,79 @@
     });
   }
 
+  /** PROD hotfix 2.6.12 (F3Go30-5c2a.11): the read-back probe for a signup save — does the server's
+   * PaxDB now hold what this save wrote? (cmd=signup identify reads PaxDB, which the save upserts.)
+   * A false "missing" (e.g. the server snapped the team spelling) only costs a safe same-id replay. */
+  function signupSaveProbe_(payload) {
+    function norm_(v) { return String(v == null ? '' : v).trim(); }
+    return {
+      action: 'save',
+      probe: function() {
+        return callApi('identify', { f3Name: payload.f3Name, email: payload.email }, 'signup');
+      },
+      landed: function(res) {
+        var d = res && res.matched && res.data;
+        if (!d) return false;
+        return ['who', 'what', 'how', 'phone', 'team'].every(function(k) { return norm_(d[k]) === norm_(payload[k]); }) &&
+          !!d.nag === !!payload.nag;
+      }
+    };
+  }
+
+  /** One save with transport-failure recovery. Mints ONE clientRequestId for the save and any replay
+   * (the server's replay cache returns the original result for a landed save, never a second
+   * confirmation email). On a transport failure: read back; 'unknown' -> reject (no blind retry);
+   * 'landed'/'missing' -> replay ONCE. Rejects carry err.confirmExtra for showApiError_. Resolves
+   * the server's result, or — landed proven but the replay also lost — a degraded {ok:true} result
+   * with no URLs. fallbackMonthLabel fills savedMonth in that degraded case.
+   * A replay answered save_in_progress means the ORIGINAL is still running on the server (the
+   * 20-65s save tail outlasts the 25s write timeout): re-ask with the same id every
+   * IN_PROGRESS_WAIT_MS until it answers with the cached result, for at most IN_PROGRESS_MAX_MS. */
+  function saveSignupWithRecovery_(payload, fallbackMonthLabel) {
+    var IN_PROGRESS_WAIT_MS = 5000;
+    var IN_PROGRESS_MAX_MS = 60000;
+    var body = Object.assign({}, payload, { clientRequestId: makeClientTelemetryId_() });
+    function send_() { return callApi('save', body, 'signup'); }
+    function replay_(since) {
+      return send_().catch(function(e) {
+        if (!(e && e.message === 'save_in_progress') || Date.now() - since >= IN_PROGRESS_MAX_MS) throw e;
+        return new Promise(function(resolve) { setTimeout(resolve, IN_PROGRESS_WAIT_MS); }).then(function() { return replay_(since); });
+      });
+    }
+    function extraOf_(r) { return { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs }; }
+    function reject_(err, outcome, r) {
+      err.confirmExtra = outcome === 'unknown' && !r ? { confirmOutcome: 'unknown' } : extraOf_(r);
+      if (outcome) err.confirmExtra.confirmOutcome = outcome;
+      throw err;
+    }
+    function degraded_() { return { ok: true, savedMonth: fallbackMonthLabel || '', trackerUrl: '', checkinUrl: '' }; }
+    return send_().catch(function(err) {
+      if (!(err && err.isTransport)) throw err;
+      setWriteConfirmNotice_(true);
+      return confirmWrite_(signupSaveProbe_(body)).then(function(r1) {
+        if (r1.outcome === 'unknown') reject_(err, 'unknown', r1);
+        return replay_(Date.now()).then(function(res) {
+          captureClientError_('save', err, extraOf_(r1)); // recovered: still record the loss
+          return res;
+        }, function(err2) {
+          if (err2 && err2.isTransport) {
+            return confirmWrite_(signupSaveProbe_(body)).then(function(r2) {
+              if (r2.outcome === 'landed') { captureClientError_('save', err2, extraOf_(r2)); return degraded_(); }
+              reject_(err2, r2.outcome, r2);
+            });
+          }
+          if (r1.outcome === 'landed') { captureClientError_('save', err, extraOf_(r1)); return degraded_(); }
+          if (err2 && err2.message === 'save_in_progress') reject_(err, 'unknown', r1);
+          throw err2;
+        });
+      }).finally(function() { setWriteConfirmNotice_(false); });
+    });
+  }
+
   function performSignupSave_(triggerBtn) {
     hideApiError_();
     setButtonLoading_(triggerBtn, true, 'Saving…');
-    callApi('save', {
+    saveSignupWithRecovery_({
       f3Name: state.f3Name, email: state.email,
       targetMonth: signupState.targetMonth,
       // teamType is compat-only: a pre-ADR-023 server only writes the team when teamType is
@@ -4597,7 +4715,7 @@
       teamType: 'other', team: String(signupState.team || '').trim(),
       who: signupState.who, what: signupState.what, how: signupState.how,
       phone: signupState.phone, nag: signupState.nag,
-    }, 'signup').then(function(res) {
+    }, (signupState.months && signupState.months[signupState.targetMonth] && signupState.months[signupState.targetMonth].label) || '').then(function(res) {
       $('suSavedMonthLabel').textContent = res.savedMonth;
       $('suSavedEmailLabel').textContent = state.email;
       $('suSavedTrackerLink').href = res.trackerUrl || '#';
@@ -4639,7 +4757,7 @@
         if (state.calMonthKey === gatedMonthKey) loadCalMonth_(gatedMonthKey);
       }
     }).catch(function(err) {
-      showApiError_('save', err);
+      showApiError_('save', err, err && err.confirmExtra);
     }).finally(function() { setButtonLoading_(triggerBtn, false); });
   }
 
@@ -6201,6 +6319,46 @@
     bonus_sheet_full: 'This month’s Bonus Tracker is full — please contact your Q.',
   };
 
+  /** PROD hotfix 2.6.12 (F3Go30-5c2a.12): the read-back probe for a bonusAdd — does the server's
+   * bonus list for the entry's month now hold MORE entries with this exact type/date/message/link
+   * than the list the PAX was looking at when they tapped Save (`baseline`)? */
+  function bonusAddProbe_(payload, baseline) {
+    function same_(e) {
+      return e.type === payload.type && e.whenIso === payload.whenIso &&
+        String(e.message || '') === payload.message && String(e.link || '') === payload.link;
+    }
+    return {
+      action: 'bonusAdd',
+      probe: function() {
+        return callApi('bonusList', { f3Name: payload.f3Name, email: payload.email, dateISO: payload.whenIso });
+      },
+      landed: function(res) { return ((res && res.entries) || []).filter(same_).length > baseline; }
+    };
+  }
+
+  /** callApi(action, payload) with confirmation for a transport-failed bonusAdd (shares confirmWrite_
+   * with the check-in path). A bonusAdd is NEVER re-sent — a replay would append a duplicate row — so
+   * 'landed' resolves {ok:true, recovered:true}, anything else rejects the original error with
+   * err.confirmExtra for showApiError_. Every other action/failure passes through untouched. */
+  function saveBonusWithRecovery_(action, payload) {
+    return callApi(action, payload).catch(function(err) {
+      if (action !== 'bonusAdd' || !(err && err.isTransport)) throw err;
+      // The bonus list the PAX was looking at only describes the entry's own month when they match.
+      var sameMonth = String(state.bonusListContextIso || '').slice(0, 7) === String(payload.whenIso || '').slice(0, 7);
+      var baseline = sameMonth ? (state.bonusEntries || []).filter(function(e) {
+        return e.type === payload.type && e.whenIso === payload.whenIso &&
+          String(e.message || '') === payload.message && String(e.link || '') === payload.link;
+      }).length : 0;
+      setWriteConfirmNotice_(true);
+      return confirmWrite_(bonusAddProbe_(payload, baseline)).then(function(r) {
+        var extra = { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs };
+        if (r.outcome === 'landed') { captureClientError_('bonusAdd', err, extra); return { ok: true, recovered: true }; }
+        err.confirmExtra = extra;
+        throw err;
+      }).finally(function() { setWriteConfirmNotice_(false); });
+    });
+  }
+
   $('bonusSaveBtn').addEventListener('click', function() {
     var btn = this;
     var payload = {
@@ -6220,7 +6378,7 @@
       payload.original = state.bonusEditingOriginalSnapshot;
     }
     setButtonLoading_(btn, true, 'Saving…');
-    callApi(action, payload)
+    saveBonusWithRecovery_(action, payload)
       .then(function(res) {
         // Bonus totals are baked into the cached per-month dashboard payload (see state.board
         // above); a save here would otherwise leave the dashboard showing pre-edit bonus totals
@@ -6240,7 +6398,7 @@
           $('bonusFormError').textContent = msg;
           $('bonusFormError').classList.remove('hidden');
         } else {
-          showApiError_(action, err);
+          showApiError_(action, err, err && err.confirmExtra);
         }
       })
       .finally(function() {
