@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-54B/CwF988hsNv7Sss88y4OefrhUmUWcqkz5bXF6NRo=' 'sha256-xWDNh3MJA6zum73n7qtTriupRnWX5dAM/NbSfy8BN6M=' 'sha256-lYAXj/4TBia3koacdy5pIdYTSUc1GK/KWOBX8cFpWjE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sGp095AhmqrWh+adKNCK2LQP7quW1QAJw1+mdxpSnW8=' 'sha256-xWDNh3MJA6zum73n7qtTriupRnWX5dAM/NbSfy8BN6M=' 'sha256-q+jQ/MuzFZAZZEa3BwH7hFw5qDZKWxD9CnVadq5++Ig='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -252,6 +252,8 @@
   .board-row.me { background: var(--soft-bg); font-weight: bold; }
   .board-row-main { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 15px; }
   .board-row-main .bname { width: 117px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-weight: bold; }
+  .board-row-main .bname { display: flex; align-items: center; }
+  .board-row-main .bname .bname-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .board-row-main .bstatus { width: 20px; flex-shrink: 0; text-align: center; }
   .board-row-main .bpct { width: 30px; flex-shrink: 0; text-align: right; font-family: monospace; font-weight: bold; }
   /* Scorecard's future-month roster (F3Go30-enwp follow-up): same .board-row-main a day-scoped
@@ -813,6 +815,7 @@
           <p class="muted" style="margin-top:14px;text-align:left;">
             That page is <strong>your personal link</strong> &mdash; bookmark it or Add to Home
             Screen, and it will remember you, so you never have to type your name and email again.
+            <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
           </p>
           <p class="muted" style="text-align:left;">
             Each day of your Go30 month, tap <strong>I Hit it!</strong> or <strong>Missed it</strong>
@@ -871,6 +874,7 @@
       <div id="bookmarkHereNote" class="hidden warning-text">
         This is your personal check-in page — use your browser's Share or menu button to
         bookmark it or Add to Home Screen so you can get back here without typing your name.
+        <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
         <button id="bookmarkHereDismiss" type="button" style="background:none;border:none;color:#8a6d00;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;margin-left:4px;">Got it</button>
       </div>
 
@@ -936,7 +940,7 @@
         <button id="dateNextBtn" class="date-nav-btn" title="Next day"><svg viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="stats-row">
-        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="Edit today's/yesterday's check-in">
+        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="View the whole month">
           <div class="stat-label">MONTH PROGRESS</div>
           <div id="dMonthRing"></div>
         </div>
@@ -1208,7 +1212,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.11.92";
+  var STATIC_BUILD_VERSION_ = "2.6.12.1";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -4151,9 +4155,15 @@
       : loadDashboard_();
     pending.finally(function() { setButtonLoading_(btn, false); });
   });
-  $('dMonthProgressTile').addEventListener('click', function() { showStep('checkin'); });
+  // Month Progress tile -> the check-in step with the whole-month calendar open (same view as
+  // its "Show month calendar" toggle); a calendar already open is left as is.
+  function openCheckinMonthCalendar_() {
+    showStep('checkin');
+    if (!state.advancedOpen) $('advancedToggleBtn').click();
+  }
+  $('dMonthProgressTile').addEventListener('click', openCheckinMonthCalendar_);
   $('dMonthProgressTile').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStep('checkin'); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCheckinMonthCalendar_(); }
   });
 
   // ── Step: signup (F3Go30-833s.9) ────────────────────────────────────────
@@ -5096,6 +5106,12 @@
       '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>';
   }
 
+  /** F3Go30-iy5p AC4: PAX BOARD name cell — the name in an ellipsis-truncating span plus the
+   * signed-up icon outside it, so a long name never pushes the icon out of view. */
+  function boardNameHtml_(member) {
+    return '<span class="bname-text">' + escapeHtml_(member.name) + '</span>' + signedUpIconHtml_(member);
+  }
+
   function renderTeamTile_(member, isMe, currentDay, checkinStatus) {
     var el = document.createElement('div');
     el.className = 'team-tile' + (isMe ? ' me' : '');
@@ -5524,7 +5540,7 @@
         mainEl.className = 'board-row-main';
         var nameEl = document.createElement('span');
         nameEl.className = 'bname';
-        nameEl.textContent = m.name;
+        nameEl.innerHTML = boardNameHtml_(m);
         var pctEl = document.createElement('span');
         pctEl.className = 'bpct';
         pctEl.style.color = scoreColor_(m.scorePct);
@@ -6245,6 +6261,7 @@
   }
 
   function openBonusForm_(entry) {
+    bonusFormGen_++;
     hideBonusSaveNotice_();
     state.bonusEditingRowIndex = entry ? entry.rowIndex : null;
     state.bonusEditingOriginalWhenIso = entry ? (state.bonusListContextIso || contextTodayIso_()) : null;
@@ -6264,6 +6281,7 @@
   }
 
   function closeBonusForm_() {
+    bonusFormGen_++;
     $('bonusFormCard').classList.add('hidden');
     state.bonusEditingRowIndex = null;
     state.bonusEditingOriginalWhenIso = null;
@@ -6319,48 +6337,77 @@
     bonus_sheet_full: 'This month’s Bonus Tracker is full — please contact your Q.',
   };
 
-  /** PROD hotfix 2.6.12 (F3Go30-5c2a.12): the read-back probe for a bonusAdd — does the server's
-   * bonus list for the entry's month now hold MORE entries with this exact type/date/message/link
-   * than the list the PAX was looking at when they tapped Save (`baseline`)? */
-  function bonusAddProbe_(payload, baseline) {
-    function same_(e) {
-      return e.type === payload.type && e.whenIso === payload.whenIso &&
-        String(e.message || '') === payload.message && String(e.link || '') === payload.link;
-    }
-    return {
-      action: 'bonusAdd',
+  // F3Go30-5c2a.8: bumped whenever the bonus form is opened or closed, so a confirmation that
+  // outlives its form can tell it has been superseded (mirrors confirmCheckinWrite_'s check).
+  var bonusFormGen_ = 0;
+
+  /** The read-back probe for bonusAdd AND bonusEdit (F3Go30-5c2a.8): re-reads the PAX's bonusList
+   * for the month of the saved date and looks for the SUBMITTED content (for an edit, the edited
+   * content). The match is the client-side mirror of findDuplicateBonusEntry_
+   * (script/bonusWebapp.js) — full content (type + whenIso + trimmed message + trimmed link), not
+   * PAX+date+type, so two genuinely distinct same-day entries are never conflated; keep the two in
+   * step. bonusAdd is idempotent server-side (a replay is a dedupe hit), so "landed" == "a replay
+   * would dedupe": a pre-existing identical entry reading as landed is correct. bonusEdit is the
+   * one write here that is NOT safe to replay (its original snapshot no longer matches once the
+   * first attempt lands, so a replay returns not_found) — which is exactly why read-back
+   * confirmation, not retry, is the mechanism. A same-month edit rewrites in place, so it must also
+   * keep payload.rowIndex; a cross-month edit appends in the new sheet (a different rowIndex), so
+   * content alone decides. The matched entry (for its rowIndex) is left on desc.matched. */
+  function bonusProbe_(action, payload, originalWhenIso) {
+    var sameMonthEdit = action === 'bonusEdit' &&
+      String(payload.whenIso || '').slice(0, 7) === String(originalWhenIso || '').slice(0, 7);
+    var desc = {
+      action: action,
+      matched: null,
       probe: function() {
         return callApi('bonusList', { f3Name: payload.f3Name, email: payload.email, dateISO: payload.whenIso });
       },
-      landed: function(res) { return ((res && res.entries) || []).filter(same_).length > baseline; }
+      landed: function(res) {
+        var entries = (res && res.entries) || [];
+        desc.matched = entries.filter(function(e) {
+          return e.type === payload.type && e.whenIso === payload.whenIso &&
+            String(e.message || '').trim() === String(payload.message || '').trim() &&
+            String(e.link || '').trim() === String(payload.link || '').trim() &&
+            (!sameMonthEdit || e.rowIndex === payload.rowIndex);
+        })[0] || null;
+        return !!desc.matched;
+      }
     };
+    return desc;
   }
 
-  /** callApi(action, payload) with confirmation for a transport-failed bonusAdd (shares confirmWrite_
-   * with the check-in path). A bonusAdd is NEVER re-sent — a replay would append a duplicate row — so
-   * 'landed' resolves {ok:true, recovered:true}, anything else rejects the original error with
-   * err.confirmExtra for showApiError_. Every other action/failure passes through untouched. */
-  function saveBonusWithRecovery_(action, payload) {
-    return callApi(action, payload).catch(function(err) {
-      if (action !== 'bonusAdd' || !(err && err.isTransport)) throw err;
-      // The bonus list the PAX was looking at only describes the entry's own month when they match.
-      var sameMonth = String(state.bonusListContextIso || '').slice(0, 7) === String(payload.whenIso || '').slice(0, 7);
-      var baseline = sameMonth ? (state.bonusEntries || []).filter(function(e) {
-        return e.type === payload.type && e.whenIso === payload.whenIso &&
-          String(e.message || '') === payload.message && String(e.link || '') === payload.link;
-      }).length : 0;
-      setWriteConfirmNotice_(true);
-      return confirmWrite_(bonusAddProbe_(payload, baseline)).then(function(r) {
-        var extra = { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs };
-        if (r.outcome === 'landed') { captureClientError_('bonusAdd', err, extra); return { ok: true, recovered: true }; }
-        err.confirmExtra = extra;
-        throw err;
-      }).finally(function() { setWriteConfirmNotice_(false); });
+  /** The success bookkeeping for a saved bonus, shared by the normal and the confirmed path.
+   * `closeForm` false = the form was superseded while confirming: leave the newer form alone. */
+  function applyBonusSaved_(payload, originalWhenIso, rowIndex, closeForm) {
+    // Bonus totals are baked into the cached per-month dashboard payload (see state.board
+    // above); a save here would otherwise leave the dashboard showing pre-edit bonus totals
+    // until the user navigates months, mirroring the checkin invalidation pattern.
+    invalidateMonthCacheFor_(payload.whenIso);
+    if (originalWhenIso) invalidateMonthCacheFor_(originalWhenIso);
+    if (closeForm) closeBonusForm_();
+    return loadBonusList_().then(function() {
+      reportBonusSaveOutcome_(rowIndex, payload.whenIso);
     });
   }
 
-  $('bonusSaveBtn').addEventListener('click', function() {
-    var btn = this;
+  /** Confirms a transport-failed bonusAdd/bonusEdit (5c2a.8). Exactly one kind:'error' record:
+   * 'landed' captures it here; 'missing'/'unknown' hand the extras to showApiError_. Returns the
+   * promise so the Save button stays loading until confirmation resolves. */
+  function confirmBonusWrite_(action, payload, originalWhenIso, formGen, err) {
+    setWriteConfirmNotice_(true);
+    var desc = bonusProbe_(action, payload, originalWhenIso);
+    return confirmWrite_(desc).then(function(r) {
+      setWriteConfirmNotice_(false);
+      var extra = { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs };
+      if (r.outcome === 'landed') {
+        captureClientError_(action, err, extra);
+        return applyBonusSaved_(payload, originalWhenIso, desc.matched && desc.matched.rowIndex, formGen === bonusFormGen_);
+      }
+      showApiError_(action, err, extra);
+    }).catch(function() { setWriteConfirmNotice_(false); });
+  }
+
+  function submitBonusSave_(btn) {
     var payload = {
       f3Name: state.f3Name,
       email: state.email,
@@ -6372,25 +6419,22 @@
     $('bonusFormError').classList.add('hidden');
     hideApiError_();
     var action = state.bonusEditingRowIndex ? 'bonusEdit' : 'bonusAdd';
+    var originalWhenIso = state.bonusEditingOriginalWhenIso;
+    var formGen = bonusFormGen_;
     if (state.bonusEditingRowIndex) {
       payload.rowIndex = state.bonusEditingRowIndex;
-      payload.originalWhenIso = state.bonusEditingOriginalWhenIso;
+      payload.originalWhenIso = originalWhenIso;
       payload.original = state.bonusEditingOriginalSnapshot;
     }
     setButtonLoading_(btn, true, 'Saving…');
-    saveBonusWithRecovery_(action, payload)
+    callApi(action, payload)
       .then(function(res) {
-        // Bonus totals are baked into the cached per-month dashboard payload (see state.board
-        // above); a save here would otherwise leave the dashboard showing pre-edit bonus totals
-        // until the user navigates months, mirroring the checkin invalidation pattern.
-        invalidateMonthCacheFor_(payload.whenIso);
-        if (state.bonusEditingOriginalWhenIso) {
-          invalidateMonthCacheFor_(state.bonusEditingOriginalWhenIso);
-        }
-        closeBonusForm_();
-        return loadBonusList_().then(function() {
-          reportBonusSaveOutcome_(res && res.rowIndex, payload.whenIso);
-        });
+        return applyBonusSaved_(payload, originalWhenIso, res && res.rowIndex, true);
+      }, function(err) {
+        // F3Go30-5c2a.8: a response lost below HTTP does not mean the write did not land — confirm
+        // by read-back. A server-answered error (incl. every BONUS_ERROR_TEXT_ key) is unchanged.
+        if (err && err.isTransport) return confirmBonusWrite_(action, payload, originalWhenIso, formGen, err);
+        throw err;
       })
       .catch(function(err) {
         var msg = BONUS_ERROR_TEXT_[err && err.message] || null;
@@ -6404,7 +6448,9 @@
       .finally(function() {
         setButtonLoading_(btn, false);
       });
-  });
+  }
+
+  $('bonusSaveBtn').addEventListener('click', function() { submitBonusSave_(this); });
 
   // F3Go30-833s.14: an installed PWA resumed from background stays alive in memory — no
   // pageshow.persisted fires (that only covers the bfcache-restore case, see the listener near
