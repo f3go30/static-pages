@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o0tunTsNCK+ZArBq9Lw2h4bywE/0QHo9+WpfF4vbAWg=' 'sha256-xWDNh3MJA6zum73n7qtTriupRnWX5dAM/NbSfy8BN6M=' 'sha256-lYAXj/4TBia3koacdy5pIdYTSUc1GK/KWOBX8cFpWjE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Gxz+U18xYrmGrNbALIgOAINa5z+opuxexVXwdecDOhk=' 'sha256-d/Qzj0k75o/+XwhP7HTQFbbB/SwVGujQw5wWqN6ONcQ=' 'sha256-BdNT6FLqLLQ49pqFtXLk3iN5feGYinx1z/jIUs3BgtE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <style>
   * { box-sizing: border-box; }
   :root {
@@ -252,6 +252,8 @@
   .board-row.me { background: var(--soft-bg); font-weight: bold; }
   .board-row-main { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 15px; }
   .board-row-main .bname { width: 117px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-weight: bold; }
+  .board-row-main .bname { display: flex; align-items: center; }
+  .board-row-main .bname .bname-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .board-row-main .bstatus { width: 20px; flex-shrink: 0; text-align: center; }
   .board-row-main .bpct { width: 30px; flex-shrink: 0; text-align: right; font-family: monospace; font-weight: bold; }
   /* Scorecard's future-month roster (F3Go30-enwp follow-up): same .board-row-main a day-scoped
@@ -620,7 +622,8 @@
         <dt>How do Bonus Points work?</dt>
         <dd>Log EHing an FNG, a Fellowship moment, taking a Q, or an Inspire moment from the
           Bonus Points screen (Menu &rarr; Log Bonus Points). EHing FNG, Q Point, and Inspire
-          each need a Slack link as evidence before they count.</dd>
+          each need a Slack link as evidence before they count. Bringing a new PAX into Go30 also
+          counts as Inspire: enter his F3 name in place of the link.</dd>
         <dt>Can I change my team after signing up?</dt>
         <dd>Yes — update it from the signup flow at any time; teams are just a shared name,
           not a fixed roster.</dd>
@@ -813,6 +816,7 @@
           <p class="muted" style="margin-top:14px;text-align:left;">
             That page is <strong>your personal link</strong> &mdash; bookmark it or Add to Home
             Screen, and it will remember you, so you never have to type your name and email again.
+            <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
           </p>
           <p class="muted" style="text-align:left;">
             Each day of your Go30 month, tap <strong>I Hit it!</strong> or <strong>Missed it</strong>
@@ -871,6 +875,7 @@
       <div id="bookmarkHereNote" class="hidden warning-text">
         This is your personal check-in page — use your browser's Share or menu button to
         bookmark it or Add to Home Screen so you can get back here without typing your name.
+        <a href="how-it-works.html#save-to-home-screen" target="_blank" rel="noopener">Step-by-step instructions</a>.
         <button id="bookmarkHereDismiss" type="button" style="background:none;border:none;color:#8a6d00;text-decoration:underline;cursor:pointer;font-size:12px;padding:0;margin-left:4px;">Got it</button>
       </div>
 
@@ -936,7 +941,7 @@
         <button id="dateNextBtn" class="date-nav-btn" title="Next day"><svg viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="stats-row">
-        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="Edit today's/yesterday's check-in">
+        <div class="stat-card stat-card-clickable" id="dMonthProgressTile" role="button" tabindex="0" title="View the whole month">
           <div class="stat-label">MONTH PROGRESS</div>
           <div id="dMonthRing"></div>
         </div>
@@ -1018,7 +1023,7 @@
 </ol>
 
 <p class="how-section-head">BONUS POINTS</p>
-<p style="margin:0 0 14px;">Beyond your daily challenge, log EHing an FNG, a Fellowship moment, taking a Q, or an Inspire moment for extra points — EHing an FNG counts most. Add these from the check-in page's Bonus Points section, or directly in the Bonus Tracker sheet. EHing FNG, Q Point, and Inspire need a link to Slack as evidence before they count.</p>
+<p style="margin:0 0 14px;">Beyond your daily challenge, log EHing an FNG, a Fellowship moment, taking a Q, or an Inspire moment for extra points — EHing an FNG counts most. Add these from the check-in page's Bonus Points section, or directly in the Bonus Tracker sheet. EHing FNG, Q Point, and Inspire need a link to Slack as evidence before they count. Bringing a new PAX into Go30 also counts as Inspire — enter his F3 name in place of the link.</p>
 
 <p class="how-section-head">STRENGTH IN NUMBERS</p>
 <p style="margin:0;">You can go it alone — but you won't go as far. Team up with 3–5 fellow HIMs who share your drive, usually grouped by AO since Shieldlock works best with proximity, and let them help you stay accountable. Joining a team is optional but highly encouraged — you can also participate solo.</p>
@@ -1156,6 +1161,8 @@
         <textarea id="bonusMessage" rows="3" placeholder="What happened?"></textarea>
         <label class="field-label" id="bonusLinkLabel">Slack Link</label>
         <input type="text" id="bonusLink" placeholder="https://...slack.com/...">
+        <datalist id="bonusPaxNames"></datalist>
+        <p id="bonusLinkHelp" class="muted hidden" style="margin:6px 0 12px;">Brought someone new into Go30? Enter his F3 name instead of a link. He must be signed up for the month of the activity or the next month, and be new to Go30.</p>
         <div id="bonusFormError" class="error-text hidden"></div>
         <button class="primary" id="bonusSaveBtn">Save</button>
         <button class="secondary" id="bonusCancelBtn">Cancel</button>
@@ -1208,7 +1215,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.12";
+  var STATIC_BUILD_VERSION_ = "2.6.13";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -1500,12 +1507,52 @@
   var pageHiddenMs_ = 0;
   var pageHiddenSince_ = null;
   if (typeof document !== 'undefined' && document.addEventListener) {
+    // F3Go30-5c2a.20: a page that LOADS hidden (launched/restored in the background) is hidden from
+    // the start; without this the first visibilitychange-to-visible would be the only signal.
+    if (document.visibilityState === 'hidden') pageHiddenSince_ = Date.now();
     document.addEventListener('visibilitychange', function() {
       if (document.visibilityState === 'hidden') { if (pageHiddenSince_ === null) pageHiddenSince_ = Date.now(); }
       else if (pageHiddenSince_ !== null) { pageHiddenMs_ += Date.now() - pageHiddenSince_; pageHiddenSince_ = null; }
     });
   }
   function pageHiddenNowMs_() { return pageHiddenMs_ + (pageHiddenSince_ !== null ? Date.now() - pageHiddenSince_ : 0); }
+
+  /** F3Go30-5c2a.20: setTimeout measured in page-VISIBLE time — the one timer every transport
+   * deadline uses (write abort, read hedge, read deadline). A hidden page is throttled and, past a
+   * few minutes, frozen (Chrome Energy Saver, iOS background): its timers and fetch callbacks are
+   * held, then all run at once on resume. Charging that wall-clock gap to a request made the
+   * overdue deadline abort a hedge attempt launched milliseconds earlier (PROD: 23% of loss
+   * records). When the timer fires and any of its interval was spent hidden (including "still
+   * hidden right now", so it does not matter whether the overdue timer or visibilitychange runs
+   * first on resume), it re-arms for the visible time still owed instead of firing. A segment with
+   * no hidden time fires as-is (setTimeout already guarantees the interval elapsed).
+   * Returns a handle for clearVisibleTimeout_. */
+  function setVisibleTimeout_(fn, ms) {
+    var handle = { id: null };
+    function arm_(wait) {
+      var armedAt = Date.now();
+      var hiddenAtArm = pageHiddenNowMs_();
+      handle.id = setTimeout(function() {
+        var hidden = pageHiddenNowMs_() - hiddenAtArm;
+        if (hidden > 0) {
+          var visible = Math.max(0, Date.now() - armedAt - hidden);
+          if (visible < wait) { arm_(wait - visible); return; }
+        }
+        handle.id = null;
+        fn();
+      }, wait);
+    }
+    arm_(ms);
+    return handle;
+  }
+  function clearVisibleTimeout_(handle) {
+    if (handle && handle.id !== null) { clearTimeout(handle.id); handle.id = null; }
+  }
+
+  /** F3Go30-5c2a.20: an attempt whose life included hidden time is the page's (frozen/suspended),
+   * not the network's: recorded as 'hiddenAttempt' rather than 'lostResponse', and a read does not
+   * charge it to the retry budget. */
+  function attemptSpannedHidden_(err) { return !!(err && err.ctx && err.ctx.spannedHidden); }
   function pageVisibility_() { return (typeof document !== 'undefined' && document.visibilityState) || ''; }
   function connType_() {
     try { var c = typeof navigator !== 'undefined' && navigator.connection; return c ? [c.effectiveType, c.type].filter(Boolean).join('/') : ''; }
@@ -1536,19 +1583,19 @@
     var sendEnv = { vis: pageVisibility_(), hidden: pageHiddenNowMs_(), conn: connType_() };
     var abortedByTimeout = false;
     function abort_(asTimeout) { if (asTimeout) abortedByTimeout = true; controller.abort(); }
-    var timeoutId = null;
+    var timer = null;
     if (hedge) hedge.abort = abort_;
-    else timeoutId = setTimeout(function() { abort_(true); }, timeoutMs);
+    else timer = setVisibleTimeout_(function() { abort_(true); }, timeoutMs);
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: bodyJson,
       signal: controller.signal,
     }).then(function(res) {
-      if (timeoutId !== null) clearTimeout(timeoutId);
+      clearVisibleTimeout_(timer);
       return res;
     }, function(fetchErr) {
-      if (timeoutId !== null) clearTimeout(timeoutId);
+      clearVisibleTimeout_(timer);
       throw makeTransportError_({ abortedAtTimeout: abortedByTimeout, elapsedMs: Date.now() - startedAt, ctx: attemptEnvAtFailure_(fetchErr, sendEnv) });
     });
   }
@@ -1588,10 +1635,12 @@
 
   /** F3Go30-5c2a.9 AC5: one 'lostResponse' record per transport-class failed attempt — including
    * one a later retry recovers, which otherwise leaves no trace — so PROD telemetry can count
-   * each loss mode. New fields live under ctx only (F3Go30-u7nk Axiom field budget). */
+   * each loss mode. New fields live under ctx only (F3Go30-u7nk Axiom field budget).
+   * F3Go30-5c2a.20: an attempt that spanned hidden time gets kind 'hiddenAttempt' (same fields),
+   * so frozen-page artifacts stay visible in telemetry without counting as network losses. */
   function captureLostAttempt_(action, err, attempt) {
     var ctx = err && err.ctx;
-    captureClientTelemetry_('lostResponse', action, {
+    captureClientTelemetry_(attemptSpannedHidden_(err) ? 'hiddenAttempt' : 'lostResponse', action, {
       clientRequestId: (err && err.clientRequestId) || '',
       ctx: {
         mode: ctx && ctx.lostResponse ? ctx.lostResponse : (err && err.abortedAtTimeout ? 'timeout' : 'network'),
@@ -1825,7 +1874,12 @@
           var finished = false;
           var pastDeadline = false;
           var lastErr = null;
-          var deadlineTimer = setTimeout(function() {
+          // F3Go30-5c2a.20: one attempt that failed while spanning hidden time is not charged to the
+          // budget (raises maxAttempts once); capped at one so a page stuck hidden cannot loop.
+          var maxAttempts = MAX_READ_ATTEMPTS_;
+          // Both timers count visible time only (setVisibleTimeout_), so a frozen-then-resumed page
+          // neither hedges nor hits the deadline off the time it spent frozen.
+          var deadlineTimer = setVisibleTimeout_(function() {
             if (finished) return;
             pastDeadline = true;
             open.slice().forEach(function(a) { a.hedge.abort(true); });
@@ -1833,9 +1887,9 @@
 
           function finish_(settle, value, winner) {
             finished = true;
-            clearTimeout(deadlineTimer);
+            clearVisibleTimeout_(deadlineTimer);
             var others = open.filter(function(a) { return a !== winner; });
-            open.forEach(function(a) { if (a.timer !== null) clearTimeout(a.timer); });
+            open.forEach(function(a) { clearVisibleTimeout_(a.timer); });
             open = [];
             // Aborting a loser is not a lost response: its rejection lands after `finished` and
             // is ignored in onFail_.
@@ -1848,10 +1902,10 @@
             inFlightAttempts_[seq] = launched;
             updateSyncingIndicator_();
             // The last attempt needs no hedge timer — the overall deadline covers it.
-            if (a.n < MAX_READ_ATTEMPTS_) {
-              a.timer = setTimeout(function() {
+            if (a.n < maxAttempts) {
+              a.timer = setVisibleTimeout_(function() {
                 a.timer = null;
-                if (!finished && !pastDeadline && launched < MAX_READ_ATTEMPTS_) launch_();
+                if (!finished && !pastDeadline && launched < maxAttempts) launch_();
               }, REQUEST_TIMEOUT_MS_);
             }
             fetchParsedAttempt_(url, bodyJson, REQUEST_TIMEOUT_MS_, a.hedge).then(function(parsed) {
@@ -1864,11 +1918,12 @@
             }, function(err) {
               if (finished) return; // aborted because another attempt won (or already settled)
               open = open.filter(function(o) { return o !== a; });
-              if (a.timer !== null) { clearTimeout(a.timer); a.timer = null; }
+              clearVisibleTimeout_(a.timer); a.timer = null;
               if (!err || !err.isTransport) { finish_(reject, err); return; }
               noteLostAttempt_(err, a.n);
               lastErr = err;
-              if (!pastDeadline && launched < MAX_READ_ATTEMPTS_) { launch_(); return; }
+              if (attemptSpannedHidden_(err) && maxAttempts === MAX_READ_ATTEMPTS_) maxAttempts++;
+              if (!pastDeadline && launched < maxAttempts) { launch_(); return; }
               if (open.length === 0) {
                 lastErr.ctx = Object.assign({}, lastErr.ctx, { attempts: launched });
                 finish_(reject, lastErr);
@@ -1886,7 +1941,7 @@
         return parsed.json;
       }).then(function(json) {
         settlePiggybackTelemetry_(carried, json); // ok:false still acks
-        if (!json.ok) throw Object.assign(new Error(json.error || 'Server reported an error with no detail'), echoKeyInfo_);
+        if (!json.ok) throw Object.assign(new Error(json.error || 'Server reported an error with no detail'), json.reason ? { reason: json.reason } : null, echoKeyInfo_);
         return json;
       }).then(function(json) {
         // F3Go30-f1cr: capturing an 'echoKey' sample on EVERY successful round trip (as this used
@@ -4151,9 +4206,15 @@
       : loadDashboard_();
     pending.finally(function() { setButtonLoading_(btn, false); });
   });
-  $('dMonthProgressTile').addEventListener('click', function() { showStep('checkin'); });
+  // Month Progress tile -> the check-in step with the whole-month calendar open (same view as
+  // its "Show month calendar" toggle); a calendar already open is left as is.
+  function openCheckinMonthCalendar_() {
+    showStep('checkin');
+    if (!state.advancedOpen) $('advancedToggleBtn').click();
+  }
+  $('dMonthProgressTile').addEventListener('click', openCheckinMonthCalendar_);
   $('dMonthProgressTile').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStep('checkin'); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCheckinMonthCalendar_(); }
   });
 
   // ── Step: signup (F3Go30-833s.9) ────────────────────────────────────────
@@ -5096,6 +5157,12 @@
       '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>';
   }
 
+  /** F3Go30-iy5p AC4: PAX BOARD name cell — the name in an ellipsis-truncating span plus the
+   * signed-up icon outside it, so a long name never pushes the icon out of view. */
+  function boardNameHtml_(member) {
+    return '<span class="bname-text">' + escapeHtml_(member.name) + '</span>' + signedUpIconHtml_(member);
+  }
+
   function renderTeamTile_(member, isMe, currentDay, checkinStatus) {
     var el = document.createElement('div');
     el.className = 'team-tile' + (isMe ? ' me' : '');
@@ -5524,7 +5591,7 @@
         mainEl.className = 'board-row-main';
         var nameEl = document.createElement('span');
         nameEl.className = 'bname';
-        nameEl.textContent = m.name;
+        nameEl.innerHTML = boardNameHtml_(m);
         var pctEl = document.createElement('span');
         pctEl.className = 'bpct';
         pctEl.style.color = scoreColor_(m.scorePct);
@@ -6099,6 +6166,10 @@
     return !!(BONUS_TYPE_RULES_[type] && BONUS_TYPE_RULES_[type].requiresLink);
   }
 
+  function bonusTypeAcceptsPaxName_(type) {
+    return !!(BONUS_TYPE_RULES_[type] && BONUS_TYPE_RULES_[type].acceptsPaxName);
+  }
+
   /** Bonus Points' own month nav state (F3Go30-5ire) — deliberately separate from
    * state.viewDate (the check-in day-nav's view date), which the bonus page previously borrowed
    * and which has nothing to do with which month a PAX wants to review/edit bonus entries for. */
@@ -6245,6 +6316,7 @@
   }
 
   function openBonusForm_(entry) {
+    bonusFormGen_++;
     hideBonusSaveNotice_();
     state.bonusEditingRowIndex = entry ? entry.rowIndex : null;
     state.bonusEditingOriginalWhenIso = entry ? (state.bonusListContextIso || contextTodayIso_()) : null;
@@ -6264,6 +6336,7 @@
   }
 
   function closeBonusForm_() {
+    bonusFormGen_++;
     $('bonusFormCard').classList.add('hidden');
     state.bonusEditingRowIndex = null;
     state.bonusEditingOriginalWhenIso = null;
@@ -6272,7 +6345,37 @@
 
   function updateBonusLinkVisibility_() {
     var required = bonusTypeRequiresLink_($('bonusType').value);
-    $('bonusLinkLabel').textContent = required ? 'Slack Link (required)' : 'Slack Link (optional)';
+    var acceptsName = bonusTypeAcceptsPaxName_($('bonusType').value);
+    $('bonusLinkLabel').textContent = acceptsName ? 'Slack Link or new PAX’s F3 name (required)'
+      : (required ? 'Slack Link (required)' : 'Slack Link (optional)');
+    $('bonusLink').placeholder = acceptsName ? 'https://... or F3 name' : 'https://...slack.com/...';
+    $('bonusLinkHelp').classList.toggle('hidden', !acceptsName);
+    if (acceptsName) {
+      fillBonusPaxNames_();
+      $('bonusLink').setAttribute('list', 'bonusPaxNames');
+    } else {
+      $('bonusLink').removeAttribute('list');
+    }
+  }
+
+  /** Suggests names for the Inspire "new PAX" option from the team boards already loaded — spelling
+   * help only, at no extra request. It can't know who is new, and lacks anyone signed up only for a
+   * month not yet viewed; the server decides. */
+  function fillBonusPaxNames_() {
+    var names = {};
+    Object.keys(state.board).forEach(function(monthKey) {
+      var rec = boardRecord_(monthKey, 'dashboard');
+      (rec ? rec.paxBoard : []).forEach(function(group) {
+        (group.members || []).forEach(function(m) { if (m.name && m.name !== state.f3Name) names[m.name] = true; });
+      });
+    });
+    var list = $('bonusPaxNames');
+    list.innerHTML = '';
+    Object.keys(names).sort().forEach(function(name) {
+      var opt = document.createElement('option');
+      opt.value = name;
+      list.appendChild(opt);
+    });
   }
 
   $('bonusType').addEventListener('change', updateBonusLinkVisibility_);
@@ -6314,53 +6417,87 @@
     message_required: 'Please enter an activity description.',
     link_required: 'This bonus type needs a Slack link before it counts.',
     invalid_link: 'That doesn’t look like a valid link (must start with http:// or https://).',
+    // F3Go30-5dt9: a rejected PAX name arrives as invalid_link plus one of these as `reason`.
+    pax_is_self: 'You can’t name yourself — enter the F3 name of the PAX you brought into Go30, or a Slack link.',
+    pax_not_signed_up: 'No PAX by that name is signed up for the month of this activity or the next month. Check the spelling, or use a full link starting with https://.',
+    pax_not_new: 'That PAX isn’t new to Go30 — he first signed up earlier than the month before this activity. Use a Slack link instead.',
+    pax_already_claimed: 'You already have an Inspire entry for that PAX — each PAX counts once for you.',
     not_found: 'That entry could not be found — please refresh and try again.',
     locked: 'Bonus Tracker is busy right now — please try again in a moment.',
     bonus_sheet_full: 'This month’s Bonus Tracker is full — please contact your Q.',
   };
 
-  /** PROD hotfix 2.6.12 (F3Go30-5c2a.12): the read-back probe for a bonusAdd — does the server's
-   * bonus list for the entry's month now hold MORE entries with this exact type/date/message/link
-   * than the list the PAX was looking at when they tapped Save (`baseline`)? */
-  function bonusAddProbe_(payload, baseline) {
-    function same_(e) {
-      return e.type === payload.type && e.whenIso === payload.whenIso &&
-        String(e.message || '') === payload.message && String(e.link || '') === payload.link;
-    }
-    return {
-      action: 'bonusAdd',
+  // F3Go30-5c2a.8: bumped whenever the bonus form is opened or closed, so a confirmation that
+  // outlives its form can tell it has been superseded (mirrors confirmCheckinWrite_'s check).
+  var bonusFormGen_ = 0;
+
+  /** The read-back probe for bonusAdd AND bonusEdit (F3Go30-5c2a.8): re-reads the PAX's bonusList
+   * for the month of the saved date and looks for the SUBMITTED content (for an edit, the edited
+   * content). The match is the client-side mirror of findDuplicateBonusEntry_
+   * (script/bonusWebapp.js) — full content (type + whenIso + trimmed message + trimmed link), not
+   * PAX+date+type, so two genuinely distinct same-day entries are never conflated; keep the two in
+   * step. bonusAdd is idempotent server-side (a replay is a dedupe hit), so "landed" == "a replay
+   * would dedupe": a pre-existing identical entry reading as landed is correct. bonusEdit is the
+   * one write here that is NOT safe to replay (its original snapshot no longer matches once the
+   * first attempt lands, so a replay returns not_found) — which is exactly why read-back
+   * confirmation, not retry, is the mechanism. A same-month edit rewrites in place, so it must also
+   * keep payload.rowIndex; a cross-month edit appends in the new sheet (a different rowIndex), so
+   * content alone decides. The matched entry (for its rowIndex) is left on desc.matched. */
+  function bonusProbe_(action, payload, originalWhenIso) {
+    var sameMonthEdit = action === 'bonusEdit' &&
+      String(payload.whenIso || '').slice(0, 7) === String(originalWhenIso || '').slice(0, 7);
+    var desc = {
+      action: action,
+      matched: null,
       probe: function() {
         return callApi('bonusList', { f3Name: payload.f3Name, email: payload.email, dateISO: payload.whenIso });
       },
-      landed: function(res) { return ((res && res.entries) || []).filter(same_).length > baseline; }
+      landed: function(res) {
+        var entries = (res && res.entries) || [];
+        desc.matched = entries.filter(function(e) {
+          return e.type === payload.type && e.whenIso === payload.whenIso &&
+            String(e.message || '').trim() === String(payload.message || '').trim() &&
+            String(e.link || '').trim() === String(payload.link || '').trim() &&
+            (!sameMonthEdit || e.rowIndex === payload.rowIndex);
+        })[0] || null;
+        return !!desc.matched;
+      }
     };
+    return desc;
   }
 
-  /** callApi(action, payload) with confirmation for a transport-failed bonusAdd (shares confirmWrite_
-   * with the check-in path). A bonusAdd is NEVER re-sent — a replay would append a duplicate row — so
-   * 'landed' resolves {ok:true, recovered:true}, anything else rejects the original error with
-   * err.confirmExtra for showApiError_. Every other action/failure passes through untouched. */
-  function saveBonusWithRecovery_(action, payload) {
-    return callApi(action, payload).catch(function(err) {
-      if (action !== 'bonusAdd' || !(err && err.isTransport)) throw err;
-      // The bonus list the PAX was looking at only describes the entry's own month when they match.
-      var sameMonth = String(state.bonusListContextIso || '').slice(0, 7) === String(payload.whenIso || '').slice(0, 7);
-      var baseline = sameMonth ? (state.bonusEntries || []).filter(function(e) {
-        return e.type === payload.type && e.whenIso === payload.whenIso &&
-          String(e.message || '') === payload.message && String(e.link || '') === payload.link;
-      }).length : 0;
-      setWriteConfirmNotice_(true);
-      return confirmWrite_(bonusAddProbe_(payload, baseline)).then(function(r) {
-        var extra = { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs };
-        if (r.outcome === 'landed') { captureClientError_('bonusAdd', err, extra); return { ok: true, recovered: true }; }
-        err.confirmExtra = extra;
-        throw err;
-      }).finally(function() { setWriteConfirmNotice_(false); });
+  /** The success bookkeeping for a saved bonus, shared by the normal and the confirmed path.
+   * `closeForm` false = the form was superseded while confirming: leave the newer form alone. */
+  function applyBonusSaved_(payload, originalWhenIso, rowIndex, closeForm) {
+    // Bonus totals are baked into the cached per-month dashboard payload (see state.board
+    // above); a save here would otherwise leave the dashboard showing pre-edit bonus totals
+    // until the user navigates months, mirroring the checkin invalidation pattern.
+    invalidateMonthCacheFor_(payload.whenIso);
+    if (originalWhenIso) invalidateMonthCacheFor_(originalWhenIso);
+    if (closeForm) closeBonusForm_();
+    return loadBonusList_().then(function() {
+      reportBonusSaveOutcome_(rowIndex, payload.whenIso);
     });
   }
 
-  $('bonusSaveBtn').addEventListener('click', function() {
-    var btn = this;
+  /** Confirms a transport-failed bonusAdd/bonusEdit (5c2a.8). Exactly one kind:'error' record:
+   * 'landed' captures it here; 'missing'/'unknown' hand the extras to showApiError_. Returns the
+   * promise so the Save button stays loading until confirmation resolves. */
+  function confirmBonusWrite_(action, payload, originalWhenIso, formGen, err) {
+    setWriteConfirmNotice_(true);
+    var desc = bonusProbe_(action, payload, originalWhenIso);
+    return confirmWrite_(desc).then(function(r) {
+      setWriteConfirmNotice_(false);
+      var extra = { confirmOutcome: r.outcome, confirmAttempts: r.attempts, confirmElapsedMs: r.elapsedMs };
+      if (r.outcome === 'landed') {
+        captureClientError_(action, err, extra);
+        return applyBonusSaved_(payload, originalWhenIso, desc.matched && desc.matched.rowIndex, formGen === bonusFormGen_);
+      }
+      showApiError_(action, err, extra);
+    }).catch(function() { setWriteConfirmNotice_(false); });
+  }
+
+  function submitBonusSave_(btn) {
     var payload = {
       f3Name: state.f3Name,
       email: state.email,
@@ -6372,28 +6509,25 @@
     $('bonusFormError').classList.add('hidden');
     hideApiError_();
     var action = state.bonusEditingRowIndex ? 'bonusEdit' : 'bonusAdd';
+    var originalWhenIso = state.bonusEditingOriginalWhenIso;
+    var formGen = bonusFormGen_;
     if (state.bonusEditingRowIndex) {
       payload.rowIndex = state.bonusEditingRowIndex;
-      payload.originalWhenIso = state.bonusEditingOriginalWhenIso;
+      payload.originalWhenIso = originalWhenIso;
       payload.original = state.bonusEditingOriginalSnapshot;
     }
     setButtonLoading_(btn, true, 'Saving…');
-    saveBonusWithRecovery_(action, payload)
+    callApi(action, payload)
       .then(function(res) {
-        // Bonus totals are baked into the cached per-month dashboard payload (see state.board
-        // above); a save here would otherwise leave the dashboard showing pre-edit bonus totals
-        // until the user navigates months, mirroring the checkin invalidation pattern.
-        invalidateMonthCacheFor_(payload.whenIso);
-        if (state.bonusEditingOriginalWhenIso) {
-          invalidateMonthCacheFor_(state.bonusEditingOriginalWhenIso);
-        }
-        closeBonusForm_();
-        return loadBonusList_().then(function() {
-          reportBonusSaveOutcome_(res && res.rowIndex, payload.whenIso);
-        });
+        return applyBonusSaved_(payload, originalWhenIso, res && res.rowIndex, true);
+      }, function(err) {
+        // F3Go30-5c2a.8: a response lost below HTTP does not mean the write did not land — confirm
+        // by read-back. A server-answered error (incl. every BONUS_ERROR_TEXT_ key) is unchanged.
+        if (err && err.isTransport) return confirmBonusWrite_(action, payload, originalWhenIso, formGen, err);
+        throw err;
       })
       .catch(function(err) {
-        var msg = BONUS_ERROR_TEXT_[err && err.message] || null;
+        var msg = BONUS_ERROR_TEXT_[err && err.reason] || BONUS_ERROR_TEXT_[err && err.message] || null;
         if (msg) {
           $('bonusFormError').textContent = msg;
           $('bonusFormError').classList.remove('hidden');
@@ -6404,7 +6538,9 @@
       .finally(function() {
         setButtonLoading_(btn, false);
       });
-  });
+  }
+
+  $('bonusSaveBtn').addEventListener('click', function() { submitBonusSave_(this); });
 
   // F3Go30-833s.14: an installed PWA resumed from background stays alive in memory — no
   // pageshow.persisted fires (that only covers the bfcache-restore case, see the listener near
