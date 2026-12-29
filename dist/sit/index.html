@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zy5G4PmkFWvCaWjIMhKbPkIxMgsIrqCKkNYKpbBay4E=' 'sha256-d/Qzj0k75o/+XwhP7HTQFbbB/SwVGujQw5wWqN6ONcQ=' 'sha256-bqVRF+Bs2J1YQwfe4b4wK3G/8+hQ7cAQPkA35CgE0Yk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7w6t4rHD9zMfryqHz4NSMS8zarWUHQRGzezuMd0qmuY=' 'sha256-d/Qzj0k75o/+XwhP7HTQFbbB/SwVGujQw5wWqN6ONcQ=' 'sha256-evaTBw+YmO5o7U/A8huM/MXVTEwh860X+GU2MSxYkMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <link rel="stylesheet" href="celebrations.css">
 <script defer src="celebrations.js"></script>
 <style>
@@ -1217,7 +1217,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.13.3";
+  var STATIC_BUILD_VERSION_ = "2.6.13.4";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -2848,6 +2848,13 @@
     signupReminderArmed_ = true;
     renderSignupReminder_();
   }
+  /** F3Go30-koqf.2: arms once the celebration is over, so the popup does not cover it. A failed
+   * celebration, or one still unsettled after the time limit, arms it anyway. */
+  var SIGNUP_REMINDER_CELEBRATION_MAX_MS_ = 8000;
+  function armSignupReminderAfter_(celebration) {
+    var limit = new Promise(function(done) { setTimeout(done, SIGNUP_REMINDER_CELEBRATION_MAX_MS_); });
+    Promise.race([celebration, limit]).then(armSignupReminder_, armSignupReminder_);
+  }
   function renderSignupReminder_() {
     var reminder = signupReminderPending_;
     if (reminder && signupReminderArmed_ && !signupReminderSnoozed_(reminder.monthLabel)) {
@@ -3758,8 +3765,9 @@
     state.lastEditedDayIso = dateIso;
     patchCheckinSnapshot_(SAVED_IDENTITY_TOKEN, dateIso, status); // F3Go30-a747 — survive the next cold launch
     onLanded(status);
-    armSignupReminder_(); // F3Go30-qy0m — a landed check-in is when the sign-up reminder may appear
-    try { window.Celebrations.after(dateIso, status); } catch (e) {} // F3Go30-koqf.2
+    var celebration;
+    try { celebration = window.Celebrations.after(dateIso, status); } catch (e) {} // F3Go30-koqf.2
+    armSignupReminderAfter_(celebration); // F3Go30-qy0m — a landed check-in is when the sign-up reminder may appear
   }
 
   function submitCheckin_(btn, day, value) {
