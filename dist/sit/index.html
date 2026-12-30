@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7w6t4rHD9zMfryqHz4NSMS8zarWUHQRGzezuMd0qmuY=' 'sha256-d/Qzj0k75o/+XwhP7HTQFbbB/SwVGujQw5wWqN6ONcQ=' 'sha256-evaTBw+YmO5o7U/A8huM/MXVTEwh860X+GU2MSxYkMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ViEfqOu7Hab5rBHrfl4jGUhnjARyIiOmM2RZecoOexM=' 'sha256-d/Qzj0k75o/+XwhP7HTQFbbB/SwVGujQw5wWqN6ONcQ=' 'sha256-evaTBw+YmO5o7U/A8huM/MXVTEwh860X+GU2MSxYkMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <link rel="stylesheet" href="celebrations.css">
 <script defer src="celebrations.js"></script>
 <style>
@@ -1217,7 +1217,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.13.4";
+  var STATIC_BUILD_VERSION_ = "2.6.13.5";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
