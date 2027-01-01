@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NKx7gaZERkUxWASI+8AKzqutSsbpwBsuhvxUt8ph4s0=' 'sha256-p6FLp/AaCZnWkbgkUSE/yi8B7ze3zbMWcw8O91THhLE=' 'sha256-p8wVEoOjxtpd6hOFEhrOyPnz4/e10BDNUK/tZ8TMvJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DRDmEZbgrFDpAH9zMTNSkNntDXVF+f9N52yJSVUozpI=' 'sha256-p6FLp/AaCZnWkbgkUSE/yi8B7ze3zbMWcw8O91THhLE=' 'sha256-YSp+s0wPgrqIzQotvqR5Ea5L2xgLmQhYJg/MxiY/jf4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <link rel="stylesheet" href="celebrations.css">
 <script defer src="celebrations.js"></script>
 <style>
@@ -1247,7 +1247,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.14.4";
+  var STATIC_BUILD_VERSION_ = "2.6.14.5";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -5711,7 +5711,7 @@
     }
     var team = yourTeamKey_(board.team);
     var viewer = yourTeamKey_(board.f3Name);
-    var members = board.registered && team ? (board.myTeam || []).filter(function(member) {
+    var members = board.registered && team && !board.soloTeam ? (board.myTeam || []).filter(function(member) {
       var name = yourTeamKey_(member.name);
       return name && name !== viewer && yourTeamKey_(member.team) === team;
     }) : [];
