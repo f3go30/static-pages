@@ -19,7 +19,7 @@
      inert comment in this unbuilt source: static-pages/src/index.html is served directly (no
      stamping) by local dev and the Playwright live-check specs, and a placeholder CSP value
      would break every inline script there with no compensating benefit. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m9lCtw7DBg+e5NWi721LcU4YeMtOeBMCWj31ApnEyV4=' 'sha256-p6FLp/AaCZnWkbgkUSE/yi8B7ze3zbMWcw8O91THhLE=' 'sha256-4/EeLBKsc646O+wR/OV8PfMiRciBk0vC8KCm0GeN/bA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rhA7Vp9CHXusOBY+is4JYzFUolYnff1pOozVNiEVblk=' 'sha256-p6FLp/AaCZnWkbgkUSE/yi8B7ze3zbMWcw8O91THhLE=' 'sha256-iTbwZYHstZ4KCZt0jwtDlnMYny6anBYmzyx4nMQNZ7E='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
 <link rel="stylesheet" href="celebrations.css">
 <script defer src="celebrations.js"></script>
 <style>
@@ -632,7 +632,7 @@
     <div class="announce-modal">
       <p id="textConsentMessage"></p>
       <div class="announce-modal-actions">
-        <a id="textConsentSend" class="text-consent-send"></a>
+        <a id="textConsentSend" class="text-consent-send">Text the others</a>
         <button id="textConsentCloseBtn" type="button">Close</button>
       </div>
     </div>
@@ -1288,7 +1288,7 @@
   // per-env APP_VERSION — see manage-deployments.js's stampVersion) — shown immediately so the
   // footer isn't blank while the page waits on its first live identify call. null when this
   // file is served unbuilt (e.g. straight from static-pages/src for local/Playwright testing).
-  var STATIC_BUILD_VERSION_ = "2.6.14.9";
+  var STATIC_BUILD_VERSION_ = "2.6.14.10";
 </script>
 <script>
   // ── Inlined from script/IdentityCore.html (shared identity/HTTP client plumbing) ──────────
@@ -5723,28 +5723,23 @@
       writeFoldOpen_(YOUR_TEAM_OPEN_KEY_, open);
     });
     $('textConsentCloseBtn').addEventListener('click', hideTextConsent_);
-    $('textConsentSend').addEventListener('click', function() {
-      var name = this.dataset.copyName;
-      if (name && navigator.clipboard) navigator.clipboard.writeText(name).catch(function() {});
-      hideTextConsent_();
-    });
+    $('textConsentSend').addEventListener('click', hideTextConsent_);
   }
 
   function hideTextConsent_() { $('textConsentModal').classList.add('hidden'); }
 
-  /** Explains why `names` have no number. One name offers the sender's own contacts (the name is
-   * copied in case the messaging app cannot look it up); the team offers whoever did share. */
+  /** Explains why `names` have no number. The team link also offers whoever did share. */
   function showTextConsent_(names, recipients) {
-    var one = recipients === undefined;
-    $('textConsentMessage').textContent = names.join(', ') + (names.length === 1
+    var one = names.length === 1;
+    $('textConsentMessage').textContent = names.join(', ') + (one
       ? ' has not given consent for me to share their phone number.'
       : ' have not given consent for me to share their phone numbers.') +
-      ' Ask them to update their signup info with consent, or try sending to your contacts.';
+      ' Ask them to update their signup info with consent.';
+    var others = recipients || [];
     var send = $('textConsentSend');
-    send.dataset.copyName = one ? names[0] : '';
-    send.textContent = one ? 'Try my contacts' : 'Text the others';
-    send.classList.toggle('hidden', !one && !recipients.length);
-    send.href = 'sms:' + (one ? encodeURIComponent(names[0]) : recipients.join(','));
+    send.classList.toggle('hidden', !others.length);
+    if (others.length) send.href = 'sms:' + others.join(',');
+    else send.removeAttribute('href');
     $('textConsentModal').classList.remove('hidden');
   }
 
